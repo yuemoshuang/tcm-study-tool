@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>岐黄研习 · 中医经典学习工具</title>
+<style>
+  :root {
+    --bg: #f7f3ec;
+    --card: #ffffff;
+    --ink: #3a322a;
+    --ink-soft: #6b6257;
+    --accent: #8a4b2d;
+    --accent-soft: #a8683f;
+    --line: #e8e0d4;
+    --gold: #c8a24a;
+    --green: #5d7a5a;
+    --red: #a3422e;
+    --radius: 14px;
+    --shadow: 0 2px 12px rgba(80, 60, 40, 0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    padding-bottom: 60px;
+  }
+  .topbar {
+    background: linear-gradient(135deg, #6b3f23, #8a4b2d);
+    color: #fdf6ec;
+    padding: 22px 24px;
+    box-shadow: var(--shadow);
+  }
+  .topbar h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .topbar .sub {
+    font-size: 13px;
+    opacity: 0.85;
+    margin-top: 4px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px; }
+  .nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .nav button {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink-soft);
+    padding: 9px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all .2s;
+  }
+  .nav button:hover { border-color: var(--accent-soft); color: var(--accent); }
+  .nav button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--line);
+  }
+  .grid { display: grid; gap: 16px; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+  label { font-size: 13px; color: var(--ink-soft); display: block; margin-bottom: 6px; font-weight: 600; }
+  input[type=text], textarea, select {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fdfbf7;
+    color: var(--ink);
+    transition: border-color .2s;
+  }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent-soft); }
+  textarea { resize: vertical; min-height: 90px; }
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .2s;
+    font-family: inherit;
+  }
+  .btn:hover { background: var(--accent-soft); }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .btn.ghost:hover { background: #f5ede2; }
+  .btn.sm { padding: 6px 12px; font-size: 13px; }
+  .btn.danger { background: transparent; color: var(--red); border: 1px solid var(--red); }
+  .btn.danger:hover { background: #f9ece8; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .tag {
+    display: inline-block;
+    background: #f3eadb;
+    color: var(--accent);
+    border-radius: 6px;
+    padding: 2px 10px;
+    font-size: 12px;
+    margin-right: 6px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .tag.on { background: var(--accent); color: #fff; }
+  .hint { font-size: 12px; color: #a99d8f; margin-top: 6px; }
+  .empty { text-align: center; color: #b0a697; padding: 40px 20px; font-size: 14px; }
+  .empty .big { font-size: 40px; margin-bottom: 10px; }
+
+  /* 笔记卡片 */
+  .note-item {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+    background: #fffdf9;
+  }
+  .note-item .title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+  .note-item .meta { font-size: 12px; color: #a99d8f; margin-bottom: 8px; }
+  .note-item .body { font-size: 14px; color: var(--ink-soft); white-space: pre-wrap; }
+
+  /* 思维导图 */
+  .mindmap {
+    overflow: auto;
+    min-height: 480px;
+    background: #fdfbf7;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px;
+    position: relative;
+  }
+  .mindmap svg { display: block; margin: 0 auto; }
+  .mm-node rect {
+    fill: #fdf6ec;
+    stroke: var(--accent-soft);
+    stroke-width: 1.5;
+    rx: 8;
+  }
+  .mm-node text { font-size: 14px; fill: var(--ink); }
+  .mm-node.root rect { fill: var(--accent); stroke: var(--accent); }
+  .mm-node.root text { fill: #fff; font-weight: 700; font-size: 16px; }
+  .mm-link { stroke: var(--gold); stroke-width: 1.5; fill: none; }
+
+  /* 知识卡片 */
+  .kc {
+    border-left: 4px solid var(--accent);
+    background: #fdfbf7;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .kc .k-title { font-weight: 700; font-size: 15px; color: var(--accent); margin-bottom: 6px; }
+  .kc .k-field { font-size: 13px; margin: 4px 0; }
+  .kc .k-field b { color: var(--ink); display: inline-block; min-width: 64px; }
+  .kc .k-field span { color: var(--ink-soft); }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #3a322a;
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .3s;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>岐黄研习 · 中医经典学习工具</h1>
+  <div class="sub">听课笔记 → 知识点提炼 → 思维导图 → 脉络梳理 → 拓展延伸</div>
+</div>
+
+<div class="wrap">
+  <div class="nav">
+    <button data-panel="notes" class="active">📝 笔记录入</button>
+    <button data-panel="cards">🗂️ 知识卡片</button>
+    <button data-panel="mindmap">🧠 思维导图</button>
+    <button data-panel="lineage">🔗 脉络梳理</button>
+    <button data-panel="expand">🌿 拓展延伸</button>
+  </div>
+
+  <!-- 笔记录入 -->
+  <div class="panel active" id="panel-notes">
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 style="margin-bottom:14px">录入新笔记</h3>
+        <label>标题 / 主题</label>
+        <input type="text" id="note-title" placeholder="如：太阳病提纲 · 第1条">
+        <div style="height:12px"></div>
+        <label>经典出处</label>
+        <select id="note-source">
+          <option>伤寒论</option>
+          <option>金匮要略</option>
+          <option>黄帝内经</option>
+          <option>温病学</option>
+          <option>难经</option>
+          <option>其他</option>
+        </select>
+        <div style="height:12px"></div>
+        <label>笔记内容（原文、讲解、个人理解）</label>
+        <textarea id="note-body" placeholder="粘贴课堂笔记或条文原文，可包含你的理解……"></textarea>
+        <div style="height:16px"></div>
+        <div class="row">
+          <button class="btn" onclick="saveNote()">保存笔记</button>
+          <button class="btn ghost" onclick="clearNoteForm()">清空</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row-between">
+          <h3>我的笔记</h3>
+          <button class="btn ghost sm" onclick="exportAll()">导出全部</button>
+        </div>
+        <div id="note-list" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 知识卡片 -->
+  <div class="panel" id="panel-cards">
+    <div class="card" style="margin-bottom:16px">
+      <div class="row-between">
+        <h3>知识点提炼</h3>
+        <div class="row">
+          <select id="kc-from-note" style="width:auto;min-width:200px"></select>
+          <button class="btn sm" onclick="generateCards()">从笔记提炼</button>
+        </div>
+      </div>
+      <p class="hint">选择一条笔记，工具会按「条文 → 病机 → 治法 → 方药 → 辨证要点」结构提炼成知识卡片。你也可以手动微调。</p>
+    </div>
+    <div id="card-list"></div>
+  </div>
+
+  <!-- 思维导图 -->
+  <div class="panel" id="panel-mindmap">
+    <div class="card" style="margin-bottom:16px">
+      <div class="row-between">
+        <h3>思维导图</h3>
+        <div class="row">
+          <select id="mm-source" style="width:auto;min-width:200px"></select>
+          <button class="btn sm" onclick="buildMindmap()">生成导图</button>
+          <button class="btn ghost sm" onclick="exportMindmap()">导出SVG</button>
+        </div>
+      </div>
+      <p class="hint">以某条笔记/主题为中心，自动梳理其知识脉络生成思维导图。</p>
+    </div>
+    <div class="mindmap" id="mindmap"></div>
+  </div>
+
+  <!-- 脉络梳理 -->
+  <div class="panel" id="panel-lineage">
+    <div class="card">
+      <div class="row-between">
+        <h3>脉络梳理（体系串联）</h3>
+        <div class="row">
+          <select id="lineage-dim" style="width:auto">
+            <option value="liujing">六经辨证</option>
+            <option value="zangfu">脏腑</option>
+            <option value="fangzheng">方证</option>
+            <option value="bingyin">病因</option>
+          </select>
+          <button class="btn sm" onclick="buildLineage()">梳理脉络</button>
+        </div>
+      </div>
+      <p class="hint">把散落的知识点按六经 / 脏腑 / 方证 / 病因维度横向串联，形成体系。</p>
+      <div id="lineage-out" style="margin-top:16px"></div>
+    </div>
+  </div>
+
+  <!-- 拓展延伸 -->
+  <div class="panel" id="panel-expand">
+    <div class="card" style="margin-bottom:16px">
+      <div class="row-between">
+        <h3>拓展延伸</h3>
+        <div class="row">
+          <select id="expand-from" style="width:auto;min-width:200px"></select>
+          <button class="btn sm" onclick="doExpand()">生成拓展</button>
+        </div>
+      </div>
+      <p class="hint">围绕某个知识点做横向联系：关联方剂、类证鉴别、后世发挥、临床提示等。</p>
+    </div>
+    <div id="expand-out"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== 数据层 =====
+const STORE_KEY = 'tcm_study_notes_v1';
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch(e) { return []; }
+}
+function saveData(list) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(list));
+}
+let notes = loadData();
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// ===== 导航 =====
+document.querySelectorAll('.nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.panel).classList.add('active');
+  });
+});
+
+// ===== 笔记录入 =====
+function saveNote() {
+  const title = document.getElementById('note-title').value.trim();
+  const body = document.getElementById('note-body').value.trim();
+  if (!title && !body) { toast('请填写标题或内容'); return; }
+  const source = document.getElementById('note-source').value;
+  notes.unshift({
+    id: Date.now(),
+    title: title || '未命名笔记',
+    source,
+    body,
+    created: new Date().toLocaleString('zh-CN')
+  });
+  saveData(notes);
+  clearNoteForm();
+  renderNotes();
+  toast('笔记已保存');
+}
+function clearNoteForm() {
+  document.getElementById('note-title').value = '';
+  document.getElementById('note-body').value = '';
+}
+function renderNotes() {
+  const el = document.getElementById('note-list');
+  if (!notes.length) {
+    el.innerHTML = '<div class="empty"><div class="big">📖</div>暂无笔记，先录入一条吧</div>';
+    return;
+  }
+  el.innerHTML = notes.map(n => `
+    <div class="note-item">
+      <div class="title">${esc(n.title)}</div>
+      <div class="meta">${esc(n.source)} · ${esc(n.created)}</div>
+      <div class="body">${esc(n.body).slice(0, 120)}${n.body.length > 120 ? '…' : ''}</div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost sm" onclick="viewNote(${n.id})">查看</button>
+        <button class="btn ghost sm" onclick="delNote(${n.id})">删除</button>
+      </div>
+    </div>`).join('');
+  syncSelects();
+}
+function viewNote(id) {
+  const n = notes.find(x => x.id === id);
+  if (!n) return;
+  document.getElementById('note-title').value = n.title;
+  document.getElementById('note-source').value = n.source;
+  document.getElementById('note-body').value = n.body;
+  document.querySelector('[data-panel="notes"]').click();
+  toast('已载入笔记，可编辑后重新保存');
+}
+function delNote(id) {
+  if (!confirm('确定删除这条笔记？')) return;
+  notes = notes.filter(x => x.id !== id);
+  saveData(notes);
+  renderNotes();
+  toast('已删除');
+}
+function esc(s) { return String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// ===== 下拉同步 =====
+function syncSelects() {
+  const opts = notes.map(n => `<option value="${n.id}">${esc(n.title)}（${esc(n.source)}）</option>`).join('');
+  document.getElementById('kc-from-note').innerHTML = opts || '<option>暂无笔记</option>';
+  document.getElementById('mm-source').innerHTML = opts || '<option>暂无笔记</option>';
+  document.getElementById('expand-from').innerHTML = opts || '<option>暂无笔记</option>';
+}
+
+// ===== 知识卡片 =====
+function generateCards() {
+  const sel = document.getElementById('kc-from-note');
+  const id = Number(sel.value);
+  const n = notes.find(x => x.id === id);
+  if (!n) { toast('请先选择一条笔记'); return; }
+  const cards = distill(n);
+  const el = document.getElementById('card-list');
+  if (!cards.length) { el.innerHTML = '<div class="empty">未能从这条笔记提炼出结构化内容</div>'; return; }
+  el.innerHTML = '<h3 style="margin-bottom:12px">📌 ' + esc(n.title) + '</h3>' + cards.map(c => `
+    <div class="kc">
+      <div class="k-title">${esc(c.title)}</div>
+      ${c.fields.map(f => `<div class="k-field"><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join('')}
+    </div>`).join('');
+  toast('已提炼 ' + cards.length + ' 张知识卡片');
+}
+
+// 简单启发式提炼：按换行/关键词拆分
+function distill(n) {
+  const text = (n.body || '').trim();
+  const lines = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const fields = [
+    ['条文原文', '原文'], ['病机', '病机'], ['治法', '治法'],
+    ['方药', ['方', '药', '方剂']], ['辨证要点', ['辨证', '要点', '主证']]
+  ];
+  const cards = [];
+  let current = null;
+  const push = () => { if (current && current.fields.length) cards.push(current); };
+  for (const line of lines) {
+    // 识别字段标题
+    const hit = fields.find(f => {
+      const keys = Array.isArray(f[1]) ? f[1] : [f[1]];
+      return keys.some(k => line.startsWith(k) || line.includes('：' + k) || line.startsWith(f[0]));
+    });
+    if (hit && line.length < 40) {
+      push();
+      current = { title: hit[0], fields: [] };
+      const rest = line.replace(hit[0], '').replace(/^[:：\s]+/, '').replace(/^[【\[]?[^】\]]*[】\]]?/, '');
+      if (rest) current.fields.push([hit[0], rest]);
+    } else if (current) {
+      current.fields.push([current.title, line]);
+    } else {
+      push();
+      current = { title: '要点', fields: [['要点', line]] };
+    }
+  }
+  push();
+  return cards;
+}
+
+// ===== 思维导图 =====
+function buildMindmap() {
+  const sel = document.getElementById('mm-source');
+  const id = Number(sel.value);
+  const n = notes.find(x => x.id === id);
+  if (!n) { toast('请先选择一条笔记'); return; }
+  const cards = distill(n);
+  const root = n.title;
+  const children = cards.map(c => ({
+    name: c.title,
+    children: c.fields.map(f => ({ name: f[1], children: [] }))
+  }));
+  drawMindmap(root, children);
+}
+
+function drawMindmap(root, children) {
+  const el = document.getElementById('mindmap');
+  // 计算布局
+  const W = 900, H = Math.max(500, children.length * 110 + 120);
+  const svg = [];
+  svg.push(`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
+  const cx = W / 2, cy = 70;
+  // 根节点
+  svg.push(`<g class="mm-node root"><rect x="${cx-90}" y="${cy-28}" width="180" height="56"/><text x="${cx}" y="${cy+6}" text-anchor="middle">${esc(root)}</text></g>`);
+  const total = children.length;
+  children.forEach((c, i) => {
+    const bx = 80, by = 150 + i * 110;
+    const bw = 300, bh = 46;
+    // 连线
+    svg.push(`<path class="mm-link" d="M ${cx} ${cy+28} C ${cx} ${cy+100}, ${bx+bw/2} ${by-40}, ${bx+bw/2} ${by}" />`);
+    svg.push(`<g class="mm-node"><rect x="${bx}" y="${by}" width="${bw}" height="${bh}"/><text x="${bx+bw/2}" y="${by+29}" text-anchor="middle">${esc(c.name)}</text></g>`);
+    // 子项
+    c.children.forEach((s, j) => {
+      const sx = bx + bw + 30, sy = by + (j - (c.children.length-1)/2) * 40 - 14;
+      svg.push(`<path class="mm-link" d="M ${bx+bw} ${by+bh/2} C ${bx+bw+20} ${by+bh/2}, ${sx-20} ${sy+14}, ${sx} ${sy+14}" />`);
+      const sw = s.name.length * 15 + 24;
+      svg.push(`<g class="mm-node"><rect x="${sx}" y="${sy}" width="${sw}" height="28"/><text x="${sx+sw/2}" y="${sy+19}" text-anchor="middle">${esc(s.name)}</text></g>`);
+    });
+  });
+  svg.push('</svg>');
+  el.innerHTML = svg.join('');
+}
+
+function exportMindmap() {
+  const el = document.getElementById('mindmap');
+  const svg = el.querySelector('svg');
+  if (!svg) { toast('请先生成导图'); return; }
+  const blob = new Blob([svg.outerHTML], { type: 'image/svg+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '思维导图.svg';
+  a.click();
+  toast('导图已导出');
+}
+
+// ===== 脉络梳理 =====
+function buildLineage() {
+  const dim = document.getElementById('lineage-dim').value;
+  const names = { liujing: '六经辨证', zangfu: '脏腑', fangzheng: '方证', bingyin: '病因' };
+  const el = document.getElementById('lineage-out');
+  if (!notes.length) { el.innerHTML = '<div class="empty">暂无笔记，请先录入</div>'; return; }
+  // 按维度分组
+  const groups = {};
+  const dimTags = {
+    liujing: ['太阳', '阳明', '少阳', '太阴', '少阴', '厥阴'],
+    zangfu: ['心', '肝', '脾', '肺', '肾', '胃', '胆', '大肠', '小肠', '膀胱'],
+    fangzheng: ['麻黄汤', '桂枝汤', '小柴胡汤', '白虎汤', '承气汤', '四逆汤', '理中汤', '五苓散'],
+    bingyin: ['风', '寒', '暑', '湿', '燥', '火', '痰', '瘀']
+  };
+  dimTags[dim].forEach(t => groups[t] = []);
+  groups['其他'] = [];
+  notes.forEach(n => {
+    const text = n.title + ' ' + n.body;
+    let matched = false;
+    dimTags[dim].forEach(t => {
+      if (text.includes(t)) { groups[t].push(n); matched = true; }
+    });
+    if (!matched) groups['其他'].push(n);
+  });
+  let html = `<h4 style="margin-bottom:12px">按「${names[dim]}」维度梳理：</h4>`;
+  Object.keys(groups).forEach(g => {
+    if (!groups[g].length) return;
+    html += `<div class="kc" style="border-left-color:${g==='其他' ? '#aaa' : 'var(--accent)'}">`;
+    html += `<div class="k-title">${esc(g)}（${groups[g].length}）</div>`;
+    groups[g].forEach(n => {
+      html += `<div class="k-field"><b>·</b><span>${esc(n.title)}（${esc(n.source)}）</span></div>`;
+    });
+    html += '</div>';
+  });
+  el.innerHTML = html;
+  toast('脉络已梳理');
+}
+
+// ===== 拓展延伸 =====
+function doExpand() {
+  const sel = document.getElementById('expand-from');
+  const id = Number(sel.value);
+  const n = notes.find(x => x.id === id);
+  if (!n) { toast('请先选择一条笔记'); return; }
+  const text = n.title + ' ' + n.body;
+  const el = document.getElementById('expand-out');
+  const sections = [];
+  // 关联方剂
+  const fang = ['麻黄汤','桂枝汤','小柴胡汤','白虎汤','承气汤','四逆汤','理中汤','五苓散','葛根汤','真武汤','四君子汤','四物汤'];
+  const hitFang = fang.filter(f => text.includes(f));
+  if (hitFang.length) sections.push(['关联方剂', hitFang.map(f => f + '证').join('、') + ' —— 可进一步对比其组成、功效、适应证。']);
+  // 类证鉴别提示
+  sections.push(['类证鉴别', '从症状相似而病机不同入手：辨表里、虚实、寒热、阴阳，注意「同病异治、异病同治」。']);
+  // 后世发挥
+  sections.push(['后世发挥', '结合历代医家注解（如成无己、柯琴、尤在泾等对经文的阐发）与现代临床运用拓展理解。']);
+  // 临床提示
+  sections.push(['临床提示', '联系临床：本条的辨证要点在真实病案中如何应用？注意四诊合参、抓主证。']);
+  el.innerHTML = '<h3 style="margin-bottom:12px">🌿 ' + esc(n.title) + ' 的拓展延伸</h3>' +
+    sections.map(s => `<div class="kc"><div class="k-title">${esc(s[0])}</div><div class="k-field"><span>${esc(s[1])}</span></div></div>`).join('') +
+    '<p class="hint">提示：以上为结构化引导框架，可结合课堂所学与原著进一步充实具体内容。</p>';
+  toast('拓展已生成');
+}
+
+// ===== 导出 =====
+function exportAll() {
+  if (!notes.length) { toast('暂无数据可导出'); return; }
+  const data = JSON.stringify(notes, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '中医学习笔记.json';
+  a.click();
+  toast('已导出 ' + notes.length + ' 条笔记');
+}
+
+// 初始化
+renderNotes();
+</script>
+</body>
+</html>
